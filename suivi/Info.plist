@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Suivi du bot</string>
+	<key>CFBundleExecutable</key>
+	<string>Suivi</string>
+	<key>CFBundleIconFile</key>
+	<string>Suivi</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.asterobot.suivi</string>
+	<key>CFBundleName</key>
+	<string>Suivi du bot</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>6.9</string>
+	<key>CFBundleVersion</key>
+	<string>34</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSHumanReadableCopyright</key>
+	<string>Pilote Asterobot et le bot progression</string>
+</dict>
+</plist>

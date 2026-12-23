@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@asterobot:base": {
+      "version": "0.2.0"
+    }
+  }
+}

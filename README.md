@@ -1,0 +1,18 @@
+# Suivi du bot et Progression
+
+Projet communautaire pour Asterobot. **Progression** est un paquet JavaScript qui gère les objectifs, l’équipement, les métiers et la recherche d’ingrédients. **Suivi du bot** est un tableau de bord macOS qui lit l’état du bot et transmet ses commandes à Asterobot via l’API locale sur le port 8080.
+
+## Utilisation
+
+1. Installez Asterobot, configurez votre compte et vérifiez que le serveur local répond.
+2. Installez le paquet `progression` dans la bibliothèque Asterobot avec sa dépendance `@asterobot:base` 0.2.0. Les sources sont dans [progression](progression/), avec `index.js`, `asterobot.json` et le dossier `lib/`. Pour une installation via l’API, créez la version avec `POST /api/library/packages`, enregistrez le manifeste avec `PUT /api/library/packages/manifest`, puis envoyez l’ensemble des modules avec `PUT /api/library/packages/sources`.
+3. Connectez votre bot et lancez le paquet `progression`.
+4. Sur macOS 14 ou ultérieur, téléchargez l’app dans **Releases**, décompressez-la et ouvrez-la. Le script peut aussi fonctionner seul. Les images du jeu sont facultatives et peuvent être fournies localement via `SUIVI_IMAGES`.
+
+En cas de souci, indiquez les versions d’Asterobot, de Progression et de Suivi du bot, le comportement observé et un extrait de journal anonymisé.
+
+## Publier une version
+
+Maintenez les sources dans `suivi/` et `progression/`. Mettez à jour le numéro de l’app dans `suivi/Info.plist` si nécessaire. Après avoir validé et poussé le commit de la version, poussez un tag, par exemple `v0.26.88`. GitHub Actions compile l’app macOS et crée la release avec deux ZIP. L’app est signée ad hoc. Les données de compte, les sauvegardes et les images du jeu restent locales.
+
+Pour compiler l’app localement, utilisez Xcode et lancez `swiftc -O suivi/*.swift -o Suivi` depuis la racine.
