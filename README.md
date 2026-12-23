@@ -25,6 +25,13 @@ En cas de souci, indiquez les versions d’Asterobot, de Progression et de Suivi
 
 ## Publier une version
 
-Maintenez les sources dans `suivi/` et `progression/`. Mettez à jour le numéro de l’app dans `suivi/Info.plist` si nécessaire. Après avoir validé et poussé le commit de la version, poussez un tag, par exemple `v0.26.88`. GitHub Actions compile l’app macOS et crée la release avec deux ZIP. L’app est signée ad hoc. Les données de compte, les sauvegardes et les images du jeu restent locales.
+Après validation d’une version sur le Mac, lancez le script de publication depuis le dépôt :
+
+```sh
+./scripts/publier.sh --app 6.10
+./scripts/publier.sh --script 0.26.89
+```
+
+Les deux options peuvent être combinées. Le script importe les sources de la version indiquée, crée le commit et pousse la branche et le tag ensemble. GitHub Actions compile l’app macOS et publie les deux ZIP dans **Releases**. Ajoutez `--essai` pour voir les versions et le tag sans modifier le dépôt. L’app est signée ad hoc. Les données de compte, les sauvegardes et les images du jeu restent locales.
 
 Pour compiler l’app localement, utilisez Xcode et lancez `swiftc -O suivi/*.swift -o Suivi` depuis la racine.
