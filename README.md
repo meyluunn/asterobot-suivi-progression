@@ -29,7 +29,6 @@ propose différents modes d'utilisation indépendants :
 - Montée en niveau du personnage.
 - Montée en niveau des métiers.
 - Récolte de ressources.
-- Fabrication d'équipements.
 
 ## ⚙️ Personnalisation
 
