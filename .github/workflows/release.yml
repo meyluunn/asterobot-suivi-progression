@@ -2,10 +2,31 @@ name: Publier une version
 on:
   push:
     tags: ['v*']
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    outputs:
+      publiee: ${{ steps.release.outputs.publiee }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "publiee=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publiee=false" >> "$GITHUB_OUTPUT"
+          fi
   release:
+    needs: verifier
+    if: needs.verifier.outputs.publiee == 'false'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
