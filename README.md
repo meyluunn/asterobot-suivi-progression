@@ -2,6 +2,44 @@
 
 Projet communautaire pour [Asterobot](https://asterobot.net/). **Progression** est un paquet JavaScript qui gère les objectifs, l’équipement, les métiers et la recherche d’ingrédients. **Suivi du bot** est un tableau de bord macOS qui lit l’état du bot et transmet ses commandes à Asterobot via l’API locale sur le port 8080.
 
+## 🎯 Objectif principal
+
+Ce projet est conçu avant tout pour permettre une progression
+autonome et cohérente du personnage, en privilégiant une approche
+basée sur l'autosuffisance.
+
+Son fonctionnement principal repose sur :
+
+- La progression du personnage grâce au farm de zones adaptées
+  à son niveau.
+- La récolte des ressources nécessaires à la fabrication de
+  ses propres équipements.
+- La montée en niveau des métiers de récolte et de craft.
+- L'évolution progressive de ses équipements en fonction de
+  son niveau et de ses besoins.
+- Le choix d'un ou plusieurs éléments de combat, avec un
+  élément principal défini par défaut.
+
+## 🕹️ Modes de fonctionnement
+
+En complément de son mode de progression autonome, le projet
+propose différents modes d'utilisation indépendants :
+
+- Farm de zones et de ressources.
+- Montée en niveau du personnage.
+- Montée en niveau des métiers.
+- Récolte de ressources.
+- Fabrication d'équipements.
+
+## ⚙️ Personnalisation
+
+Le projet dispose de nombreux paramètres permettant d'adapter
+son comportement aux objectifs et aux préférences de l'utilisateur.
+
+Chaque mode peut être configuré afin de privilégier certaines
+activités, ressources, zones, professions ou orientations
+élémentaires.
+
 ## Aperçu
 
 Captures réalisées avec un personnage et des données fictifs.
