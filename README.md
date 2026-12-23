@@ -4,7 +4,7 @@ Projet communautaire pour [Asterobot](https://asterobot.net/). **Progression** e
 
 ## 🎯 Objectif principal
 
-Ce projet est conçu avant tout pour permettre une progression
+**Progression** est conçu avant tout pour permettre une progression
 autonome et cohérente du personnage, en privilégiant une approche
 basée sur l'autosuffisance.
 
@@ -22,7 +22,7 @@ Son fonctionnement principal repose sur :
 
 ## 🕹️ Modes de fonctionnement
 
-En complément de son mode de progression autonome, le projet
+En complément de son mode de progression autonome, **Progression**
 propose différents modes d'utilisation indépendants :
 
 - Farm de zones et de ressources.
@@ -33,7 +33,7 @@ propose différents modes d'utilisation indépendants :
 
 ## ⚙️ Personnalisation
 
-Le projet dispose de nombreux paramètres permettant d'adapter
+**Progression** dispose de nombreux paramètres permettant d'adapter
 son comportement aux objectifs et aux préférences de l'utilisateur.
 
 Chaque mode peut être configuré afin de privilégier certaines
