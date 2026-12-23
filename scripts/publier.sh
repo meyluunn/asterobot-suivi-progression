@@ -44,10 +44,10 @@ fi
 
 [[ "$(git branch --show-current)" == main && -z "$(git status --porcelain)" ]] ||
     { echo "La branche main doit être active et le dépôt propre." >&2; exit 1; }
+[[ "$(git config --local --get remote.origin.url)" == https://github.com/meyluunn/asterobot-suivi-progression.git ]] ||
+    { echo "Le dépôt distant ne correspond pas au dépôt de publication." >&2; exit 1; }
 git fetch origin main
 git merge --ff-only origin/main
-[[ "$(git remote get-url origin)" == https://github.com/meyluunn/asterobot-suivi-progression.git ]] ||
-    { echo "Le dépôt distant ne correspond pas au dépôt de publication." >&2; exit 1; }
 
 if git show-ref --verify --quiet "refs/tags/$tag"; then
     [[ "$(git rev-parse "$tag^{commit}")" == "$(git rev-parse HEAD)" ]] ||
