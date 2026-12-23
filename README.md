@@ -1,6 +1,6 @@
 # Suivi du bot et Progression
 
-Projet communautaire pour Asterobot. **Progression** est un paquet JavaScript qui gère les objectifs, l’équipement, les métiers et la recherche d’ingrédients. **Suivi du bot** est un tableau de bord macOS qui lit l’état du bot et transmet ses commandes à Asterobot via l’API locale sur le port 8080.
+Projet communautaire pour [Asterobot](https://asterobot.net/). **Progression** est un paquet JavaScript qui gère les objectifs, l’équipement, les métiers et la recherche d’ingrédients. **Suivi du bot** est un tableau de bord macOS qui lit l’état du bot et transmet ses commandes à Asterobot via l’API locale sur le port 8080.
 
 ## Aperçu
 
