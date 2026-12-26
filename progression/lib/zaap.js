@@ -11,7 +11,7 @@ import { sleep } from "asterobot:timers";
 
 import { openMaps } from "./islands.js";
 import { because } from "./ledger.js";
-import { ready } from "./ready.js";
+import { dismissInterface, ready } from "./ready.js";
 import { load, store } from "./store.js";
 import { INCARNAM } from "./zones.js";
 import { addNotice } from "./view.js";
@@ -173,6 +173,12 @@ export async function takeZaap(zaap, context, { fromDungeon = false, moveAway } 
 
       if (answer.error !== undefined) {
         why = `${await infoText(answer.error.id, answer.error.parameters)} (erreur ${answer.error.id})`;
+      }
+
+      // Le jeu peut conserver un échange ou dialogue après une erreur.
+      if (answer.busy === true) {
+        await dismissInterface();
+        await ready(context);
       }
 
       // Occupé : un autre essai sur la même carte suffit souvent.

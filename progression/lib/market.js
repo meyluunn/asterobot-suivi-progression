@@ -643,6 +643,7 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
       + (count + Math.max(0, pending)) + " ignorées" + (reasons ? " (" + reasons + ")" : "") + ", "
       + (result.listed + report.regrouped) + " nouveaux lots, taxes estimées " + report.tax + " kamas");
     if (opened) await close();
+    else await send("DialogLeaveRequest", {}).catch(() => {});
   }
 
   return result;
