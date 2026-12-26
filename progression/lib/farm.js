@@ -26,7 +26,7 @@ import { bankMaps, bankerHere } from "./banks.js";
 import { NoBankOption, RecipePlacementError, WORKSHOPS, craft, craftRecipe, lowJobs, notInBags, planCrafts, workshopHere, workshopMaps } from "./craft.js";
 import { depositAll } from "./deposit.js";
 import { died, followDeaths, forgetDeath, isDeath } from "./death.js";
-import { BOSS_SKIPPED, closeDialog, doneCount, exitByButton, exitByNpc, hasKeys, loadDungeons, playDungeon } from "./dungeons.js";
+import { BOSS_SKIPPED, closeDialog, doneCount, exitByButton, exitByNpc, exitCorbac, hasKeys, loadDungeons, playDungeon } from "./dungeons.js";
 import { FinalError, isFinal } from "./errors.js";
 import { attack, harvest, setBeforeActing } from "./fight.js";
 import { followJobs, jobState, nameOfJob } from "./jobs.js";
@@ -540,6 +540,19 @@ async function run(zones) {
         workshopRetry.delete(item);
         craftsAside.delete(item);
       }
+    }
+
+    const corbac = await exitCorbac();
+
+    if (corbac !== undefined) {
+      if (corbac) {
+        store("inside", 0);
+        save();
+      } else {
+        botWarn("progression : sortie Corbac impossible, nouvel essai dans 30 secondes");
+        await sleep(30000);
+      }
+      continue;
     }
 
     if (await resumeDungeon()) {
@@ -1900,7 +1913,7 @@ async function sellAt(market, wanted, level = 0, lotSize) {
 // Dit s'il y en avait.
 async function repriceOld() {
   // Hors progression, l'hôtel de vente attend des sacs pleins.
-  const markets = stopping || !handlesKamas() || currentMode() !== "progression" && !bagsFull() ? [] : oldMarkets();
+  const markets = stopping || !handlesKamas() ? [] : oldMarkets();
 
   if (markets.length === 0 || await inIncarnam()) {
     return false;
@@ -1908,7 +1921,7 @@ async function repriceOld() {
 
   // Un échec ne doit pas recommencer tout de suite.
   recheckLater();
-  botInfo("progression : des objets en vente depuis plus de deux jours, je vais revoir leur prix");
+  botInfo("progression : des annonces du script ont atteint le délai de vérification, je vais revoir leur prix");
 
   for (const market of markets) {
     if (!stopping) {

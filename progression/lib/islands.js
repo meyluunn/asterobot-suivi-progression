@@ -2,6 +2,7 @@
 // grâce à un autre personnage du compte ne prouve pas qu'il peut y aller.
 
 import { currentMap } from "asterobot:bot";
+import { values } from "asterobot:parameters";
 import { record } from "asterobot:gamedata";
 import { load, store } from "./store.js";
 
@@ -22,7 +23,10 @@ export function openMaps(maps) {
   const here = areaOf(currentMap()?.mapId ?? 0);
   if (ISLANDS.includes(here)) verifyHere();
   const locked = ISLANDS.filter((area) => area !== here && !verified(area));
-  const zones = new Set(Object.keys(load("islandSubareasVisited") ?? {}).map(Number));
+  const zones = new Set([
+    ...Object.keys(load("islandSubareasVisited") ?? {}).map(Number),
+    ...(values.zonesDebloquees ?? []).map(Number),
+  ]);
 
   return maps.filter((map) => !locked.includes(areaOf(map))
     && (areaOf(map) !== 48 || here === 48 || verified(48) && subAreaOf(map) === 601
@@ -31,6 +35,7 @@ export function openMaps(maps) {
 }
 
 export function verified(area) {
+  if ((values.ilesDebloquees ?? []).map(Number).includes(Number(area))) return true;
   if (!load("islandAreasVisited")?.[area]) return false;
   if (area !== 46 && area !== 48) return true;
   const land = Object.keys(load("islandSubareasVisited") ?? {}).map(Number)

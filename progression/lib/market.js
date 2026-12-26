@@ -405,7 +405,10 @@ export function planLots(prices, sizes, quantity, limit) {
 // que le script a fabriqués : les seuls objets à caractéristiques qu'il vend.
 export async function sellAll(wanted, { floor, least, places, tracked = {}, olderThan = 0, rolled = new Set(), onOutcome, lookups = [], onHistory, lotSize }, context) {
   const result = { listed: 0, value: 0, full: false, low: [], house: undefined };
-  const { conditions } = await open();
+  const report = { present: undefined, checked: 0, changed: 0, unchanged: 0, regrouped: 0, tax: 0 };
+  const ignored = new Map();
+  const ignore = (reason, count = 1) => ignored.set(reason, (ignored.get(reason) ?? 0) + count);
+  let opened = false;
   const saleStats = load("lotSales") ?? {};
   const marketKey = String(currentMap()?.mapId ?? 0);
   const recordSale = (entry, sold) => {
@@ -419,7 +422,11 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
   };
 
   try {
+    const { conditions } = await open();
+    opened = true;
     const mine = await sellTab(conditions);
+    report.present = mine.length;
+    const initial = new Set(mine);
     const own = new Set(mine.map((lot) => `${lot.object?.gid}:${lot.object?.quantity}:${lot.price}`));
     const sizes = (conditions.quantities ?? []).map(Number);
     const cap = Number(conditions.gbzx ?? conditions.fykr ?? 0);
@@ -443,17 +450,26 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
     }
 
     result.house = conditions.auctionHouseId;
-    const regroup = () => regroupListings(mine, { conditions, sizes, tracked, own, floor, least, marketKey }, context);
-    if (!await regroup()) {
+    const regroup = () => regroupListings(mine, { conditions, sizes, tracked, own, floor, least, marketKey, onRegroup: (price) => {
+      report.regrouped += 1;
+      report.tax += Math.ceil(price * (conditions.taxPercentage ?? 0) / 100);
+    } }, context);
+    const regrouped = await regroup();
+    for (const lot of initial) {
+      if (!mine.includes(lot)) ignore("lot regroupé ou retiré");
+    }
+    if (!regrouped) {
       return { ...result, full: mine.length >= capacity, value: mine.reduce((sum, lot) => sum + Number(lot.price ?? 0), 0), regroupFailed: true };
     }
 
     for (const lot of mine) {
       const uid = String(lot.object?.uid);
 
-      if (context.stopping || !(lotDate(tracked[uid]) < olderThan)) {
-        continue;
-      }
+      if (!initial.has(lot)) continue;
+      if (context.stopping) { ignore("arrêt demandé"); continue; }
+      if (!Object.prototype.hasOwnProperty.call(tracked, uid)) { ignore("annonce manuelle ou non suivie"); continue; }
+      if (!(lotDate(tracked[uid]) <= olderThan)) { ignore("délai non atteint"); continue; }
+      report.checked += 1;
 
       const item = Number(lot.object.gid);
       const size = Number(lot.object.quantity);
@@ -462,6 +478,7 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
       followed = item;
 
       if (bid === undefined) {
+        ignore("prix indisponible");
         continue;
       }
 
@@ -476,39 +493,43 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
       // Déjà au bon prix : revu dans deux jours.
       if (bid.bidPriceForSeller?.allIdentical !== true && entry.rolled !== true || price === undefined) {
         tracked[uid] = entry;
+        if (bid.bidPriceForSeller?.allIdentical !== true && entry.rolled !== true) ignore("effets non comparables");
+        else report.unchanged += 1;
         continue;
       }
 
-      if ((character().kamas ?? 0) < Math.ceil(price * (conditions.taxModificationPercentage ?? conditions.taxPercentage ?? 0) / 100)) {
+      const tax = Math.ceil(price * (conditions.taxModificationPercentage ?? conditions.taxPercentage ?? 0) / 100);
+      if ((character().kamas ?? 0) < tax) {
         botWarn(`progression : pas assez de kamas pour changer le prix de ${nameOf(item)}`);
-        break;
+        ignore("kamas insuffisants pour la taxe");
+        continue;
       }
 
       const changed = wait((traffic) => traffic.type === "ExchangeBidHouseItemAddedEvent"
-        && Number(traffic.payload?.item?.gid) === item, { timeout: ANSWER });
+        && Number(traffic.payload?.item?.gid) === item
+        && Number(traffic.payload?.item?.quantity) === size && Number(traffic.payload?.price) === price, { timeout: ANSWER });
 
       changed.catch(() => {});
       await sleep(between(2000, 4000));
 
       const answer = await because("taxe", "Taxes de changement de prix", async () => {
-        await send("ExchangeObjectModifyPricedRequest", { objectUid: lot.object.uid, quantity: size, price });
+        await send("ExchangeObjectModifyPricedRequest", { gbwh: [{ objectUid: lot.object.uid, quantity: size, price }] });
 
         return changed.catch(() => undefined);
       });
 
-      // Sans réponse, on ne sait plus ce qu'est devenu le lot : il est laissé.
-      delete tracked[uid];
-
       if (answer === undefined) {
-        botWarn(`progression : le jeu n'a pas confirmé le nouveau prix de ${nameOf(item)}, je laisse les autres comme ils sont`);
+        ignore("modification non confirmée");
+        botWarn("progression : nouveau prix non confirmé pour " + nameOf(item));
         break;
       }
 
-      // Les 28 jours de vente repartent de zéro.
+      delete tracked[uid];
       tracked[String(answer.payload.item.uid ?? uid)] = { ...entry, since: Date.now() };
-
-      own.add(`${item}:${size}:${price}`);
-      botInfo(`progression : ${size} ${nameOf(item)} pas vendu en deux jours : ${lot.price} -> ${price} kamas`);
+      report.changed += 1;
+      report.tax += tax;
+      own.add([item, size, price].join(":"));
+      botInfo("progression : " + size + " × " + nameOf(item) + " · ancien prix " + lot.price + " → nouveau prix " + price + " kamas");
       lot.price = price;
     }
 
@@ -581,6 +602,7 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
 
       mine.push(listing);
       result.listed += 1;
+      report.tax += Math.ceil(price * (conditions.taxPercentage ?? 0) / 100);
       result.value += price;
       room -= 1;
     }
@@ -612,7 +634,15 @@ export async function sellAll(wanted, { floor, least, places, tracked = {}, olde
       botInfo(`progression : hôtel de vente plein (${capacity - room}/${capacity} annonces)`);
     }
   } finally {
-    await close();
+    const count = [...ignored.values()].reduce((sum, amount) => sum + amount, 0);
+    const pending = (report.present ?? 0) - report.changed - report.unchanged - count;
+    if (pending > 0) ignore("passage interrompu", pending);
+    const reasons = [...ignored].map(([reason, amount]) => reason + " : " + amount).join(", ");
+    botInfo("progression : bilan HDV · " + (report.present ?? "nombre indisponible") + " annonces présentes, "
+      + report.checked + " vérifiées, " + report.changed + " modifiées, " + report.unchanged + " inchangées, "
+      + (count + Math.max(0, pending)) + " ignorées" + (reasons ? " (" + reasons + ")" : "") + ", "
+      + (result.listed + report.regrouped) + " nouveaux lots, taxes estimées " + report.tax + " kamas");
+    if (opened) await close();
   }
 
   return result;
@@ -689,7 +719,7 @@ export function regroupCandidates(mine, sizes) {
   return candidates;
 }
 
-async function regroupListings(mine, { conditions, sizes, tracked, own, floor, least, marketKey }, context) {
+async function regroupListings(mine, { conditions, sizes, tracked, own, floor, least, marketKey, onRegroup }, context) {
   const pending = load("regroupAuctions") ?? {};
   const save = (entry) => {
     if (entry === undefined) delete pending[marketKey];
@@ -743,6 +773,7 @@ async function regroupListings(mine, { conditions, sizes, tracked, own, floor, l
     const listing = await listStack(stack, quote.size, quote.price, tracked, false, context);
     if (listing === undefined) return false;
     mine.push(listing);
+    onRegroup(quote.price);
     own.add(`${item}:${quote.size}:${quote.price}`);
     save(returned > quote.size ? { item, quantity: returned - quote.size } : undefined);
     botInfo(`progression : annonces de ${nameOf(item)} regroupées en lot de ${quote.size}`);

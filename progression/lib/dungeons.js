@@ -361,10 +361,82 @@ async function leave(dungeon, bossRoom) {
 // Le bouton « sortir du donjon » du client renvoie à la carte d'entrée. Le
 // protocole du jeu admet ce message depuis Asterobot 0.8.2. Si une demande
 // sans paramètre ne change pas la carte, retenter avec le booléen de confirmation.
+
+// Sortie particulière de la bibliothèque du Maître Corbac.
+export async function exitCorbac() {
+  const inLibrary = () =>
+    Number(record("maps_information", here())?.sub_area_id) === 1038;
+
+  if (!inLibrary()) return undefined;
+  if (character().inFight === true) return false;
+
+  const first = 159121408;
+
+  try {
+    botInfo("progression : sortie spéciale de la bibliothèque du Maître Corbac");
+
+    if (here() !== first) {
+      await travel(first, { risky: false });
+      if (here() !== first) {
+        botWarn("progression : impossible de rejoindre la première salle");
+        return false;
+      }
+    }
+
+    const map = currentMap();
+
+    for (const npc of map?.actors ?? []) {
+      if (npc.npc !== true) continue;
+
+      const question = await ask(() => send("NpcGenericActionRequest", {
+        npcActionId: TALK,
+        npcId: Number(npc.id),
+        npcMapId: map.mapId,
+      }));
+
+      if (question === undefined) continue;
+
+      const replies = await repliesOf(question);
+      const reply = replies.find(one =>
+        /^Sortir de la bibliothèque\.?$/iu.test(one.text.trim())
+      );
+
+      if (!reply) {
+        await closeDialog();
+        continue;
+      }
+
+      botInfo("progression : Sortir de la bibliothèque");
+      await sleep(900);
+      await ask(() => send("NpcDialogReplyRequest", {
+        replyId: reply.id,
+      }));
+
+      if (await until(ENTER, () => here() !== 0 && !inLibrary())) {
+        botInfo(`progression : bibliothèque quittée, carte ${here()}`);
+        return true;
+      }
+
+      await closeDialog();
+      return false;
+    }
+
+    botWarn("progression : réponse de sortie de Virgil introuvable");
+    return false;
+  } catch (error) {
+    botWarn(`progression : sortie Corbac impossible : ${error?.message ?? error}`);
+    return false;
+  }
+}
+
 export async function exitByButton() {
   const from = here();
 
   if (!from || character().inFight === true) return false;
+
+  const corbac = await exitCorbac();
+  if (corbac !== undefined) return corbac;
+
 
   for (const payload of [{}]) {
     const response = wait("DungeonExitResponse", { timeout: ANSWER });

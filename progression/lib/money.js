@@ -20,7 +20,6 @@ const WAIT = 3600 * 1000;
 const gathered = new Map();
 // Un lot pas vendu est remis au prix du marché après ce temps ; un hôtel de
 // vente plein n'est pas revu avant celui-là.
-const OLD = 2 * 24 * 3600 * 1000;
 const FULL = 3600 * 1000;
 
 let pausedUntil = 0;
@@ -95,7 +94,7 @@ export function setTrackedLots(market, lots) {
 
 // Avant cette date, un lot est à revoir.
 export function oldDate() {
-  return Date.now() - OLD;
+  return Date.now() - Math.max(1, Number(values.delaiReajustement ?? 48)) * 3600000;
 }
 
 // Avant la 0.13.0, la carte n'était pas notée (nom@carte) : ces lots ne sont
