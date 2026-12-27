@@ -2252,7 +2252,7 @@ async function upHarvest(zones, job, target = LAST_JOB_LEVEL, why = "mode up mé
       resources: sorted.map((one) => one.item),
       estimate: harvestGain(sorted[0]) + 0.3 * sorted.slice(1).reduce((sum, one) => sum + harvestGain(one), 0),
     };
-  }).sort((a, b) => b.estimate - a.estimate).slice(0, JOB_ZONES);
+  }).sort((a, b) => b.estimate - a.estimate);
 
   let activity;
 
@@ -2263,13 +2263,14 @@ async function upHarvest(zones, job, target = LAST_JOB_LEVEL, why = "mode up mé
       break;
     }
 
-    if (await canReach((await findMaps({ subArea: found.zone.id })).map(Number))) {
+    const maps = (await findMaps({ subArea: found.zone.id })).map(Number);
+    if (await canReach(maps)) {
       activity = found;
       break;
     }
 
     kamasAside.add(found.key);
-    addNotice("zone", found.zone.name, `${nameOfJob(job)} : ${await whyUnreachable((await findMaps({ subArea: found.zone.id })).map(Number))}`);
+    addNotice("zone", found.zone.name, `${nameOfJob(job)} : ${await whyUnreachable(maps)}`);
     left = left.filter((one) => one.key !== found.key);
   }
 
@@ -6169,8 +6170,26 @@ async function walkTo(map, surfaceOnly = false, allowedMap) {
       return false;
     }
 
-    await travel(map, { risky: false, onLeg: (leg) => !stopping && (allowedMap?.(Number(leg.toMapId)) ?? true) && (!surfaceOnly
-      || Number(record("maps_information", Number(leg.toMapId))?.world_map ?? -1) > 0) });
+    const options = { risky: false, onLeg: (leg) => !stopping && (allowedMap?.(Number(leg.toMapId)) ?? true) && (!surfaceOnly
+      || Number(record("maps_information", Number(leg.toMapId))?.world_map ?? -1) > 0) };
+    try {
+      await travel(map, options);
+    } catch (error) {
+      if (stopping || !/server didn't grant the walk in time|erreur 474/i.test(String(error?.message ?? error))) {
+        throw error;
+      }
+
+      await dismissInterface();
+      await ready(context);
+
+      if (stopping) {
+        return false;
+      }
+
+      if (Number(currentMap()?.mapId) !== map) {
+        await travel(map, options);
+      }
+    }
   } catch (error) {
     if (!stopping) {
       botWarn(`progression : trajet vers ${map} raté : ${error?.message ?? error}`);
